@@ -76,6 +76,7 @@ Password: guacadmin
 docker run --rm guacamole/guacamole:1.6.0 /opt/guacamole/bin/initdb.sh --postgresql > init/initdb.sql
 ```
 
+- Run it from the project folder (the one with `docker-compose.yml`): the shell opens `init/initdb.sql` before Docker starts, so from anywhere else it fails with `init/initdb.sql: No such file or directory`.
 - Run it in PowerShell 7 or bash, not Windows PowerShell 5.1: its `>` writes UTF-16, which Postgres cannot read.
 - Keep the tag in the command equal to the `guacamole` image tag in `docker-compose.yml`.
 - Postgres runs this file **only once**, when the database is empty (first start, or after deleting the `postgres_data` volume). It does nothing for an existing database.
