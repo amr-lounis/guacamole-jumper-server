@@ -11,6 +11,10 @@ recordings/*
 postgres_data/
 data/
 
+# Backups (contain password hashes and session recordings)
+backup.sql
+recordings-backup.zip
+
 # OS / editor noise
 .DS_Store
 Thumbs.db

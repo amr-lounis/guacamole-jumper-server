@@ -5,7 +5,8 @@
     "smallIcon": "images/logo-64.png",
     "largeIcon": "images/logo-144.png",
     "translations": [
-        "translations/en.json"
+        "translations/en.json",
+        "translations/fr.json"
     ],
     "html": [
         "html/header.html"

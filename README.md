@@ -104,7 +104,7 @@ Then `docker compose restart guacamole`.
 
 ### Recordings
 
-Recording is configured **per connection** in the Guacamole UI (Recording path/name), not via environment variables. Suggested values from the original setup:
+What gets recorded is configured **per connection** in the Guacamole UI (Recording path/name). In-browser playback is enabled by `RECORDING_ENABLED: "true"` in `docker-compose.yml`. Suggested values from the original setup:
 
 ```
 Recording path: ${HISTORY_PATH}/${HISTORY_UUID}
@@ -119,8 +119,25 @@ Automatically create recording path: true
 
 ## Backup
 
+The dump is written inside the container and then copied out. Do not redirect it with `>`: Windows PowerShell 5.1 would save it as UTF-16 and break the restore.
+
 ```powershell
-docker compose exec postgres pg_dump -U guacamole_user guacamole_db > backup.sql
+docker compose exec postgres pg_dump -U guacamole_user --clean --if-exists -f /tmp/backup.sql guacamole_db
+docker compose cp postgres:/tmp/backup.sql ./backup.sql
+
+# Session recordings are plain files, not part of the database
+Compress-Archive -Path .\recordings -DestinationPath .\recordings-backup.zip -Force
+```
+
+Restore (replaces the current database content):
+
+```powershell
+docker compose stop guacamole
+docker compose cp ./backup.sql postgres:/tmp/backup.sql
+docker compose exec postgres psql -U guacamole_user -d guacamole_db -v ON_ERROR_STOP=1 --single-transaction -f /tmp/backup.sql
+docker compose start guacamole
+
+Expand-Archive -Path .\recordings-backup.zip -DestinationPath . -Force
 ```
 
 ## Troubleshooting

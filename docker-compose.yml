@@ -55,10 +55,10 @@ services:
       WEBAPP_CONTEXT: /
 
       REMOTE_IP_VALVE_ENABLED: "true"
-      # NOTE: RECORDING_ENABLED / RECORDING_SEARCH_PATH are NOT supported
-      # as env vars by the guacamole image. Recording is configured
-      # per-connection in the UI/DB (Recording path/name). The volume
-      # below is only for playback of files written by guacd.
+      # In-browser playback of recordings (History page). Reads from
+      # /var/lib/guacamole/recordings by default (volume below). What gets
+      # recorded is still configured per-connection in the UI/DB.
+      RECORDING_ENABLED: "true"
 
     volumes:
       # Uncomment together with the SAML_* vars above after placing the IdP file at ./saml/metadata.xml
