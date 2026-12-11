@@ -6,6 +6,7 @@ Apache Guacamole (browser-based remote desktop gateway) deployed with Docker Com
 
 | Service | Image | Port / Role |
 |---|---|---|
+| `recordings-init` | `busybox:1.36` | One-shot: sets owner/permissions of `./recordings`, then exits |
 | `guacd` | `guacamole/guacd:1.6.0` | Protocol proxy (internal 4822), writes session recordings |
 | `postgres` | `postgres:16-alpine` | Database `guacamole_db` (initialized from `./init/initdb.sql`) |
 | `guacamole` | `guacamole/guacamole:1.6.0` | Web app (internal 8080, `WEBAPP_CONTEXT=/`) |
@@ -39,7 +40,8 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 `
   -subj "/CN=192.168.100.10" `
   -addext "subjectAltName=IP:192.168.100.10"
 
-# 3) Recordings dir (auto-created, but better to create upfront)
+# 3) Recordings dir: ownership/permissions are set at startup by the
+#    one-shot `recordings-init` service, nothing to do by hand
 mkdir -p ./recordings
 
 # 4) Start
@@ -117,6 +119,25 @@ Automatically create recording path: true
 
 `guacd` writes to `./recordings`; `guacamole` reads from it for playback.
 
+Permissions (matters on a Linux host; Docker Desktop for Windows ignores them):
+
+- `guacd` runs as UID/GID 1000 and creates each recording folder `0750` and each file `0640`, readable by its group only.
+- At every start the one-shot `recordings-init` service runs `chown 1000:1000` + `chmod 2750` on `./recordings` (top folder only), so `guacd` can write there even if Docker created it as root.
+- `guacamole` joins group `1000` (`group_add` in `docker-compose.yml`), so it can read the recordings for playback.
+
+If the image UIDs ever change, check them and update `1000` in both places in `docker-compose.yml`:
+
+```bash
+docker compose exec guacd id
+docker compose exec guacamole id
+```
+
+Recordings made before this setup may have the wrong owner; fix them once on the host:
+
+```bash
+sudo chown -R 1000:1000 recordings
+```
+
 ## Backup
 
 The dump is written inside the container and then copied out. Do not redirect it with `>`: Windows PowerShell 5.1 would save it as UTF-16 and break the restore.
@@ -148,7 +169,8 @@ Expand-Archive -Path .\recordings-backup.zip -DestinationPath . -Force
 | `POSTGRES_PASSWORD must be set` | Missing `.env` — copy it from `.env.example` |
 | Theme does not appear | JAR must contain `guac-manifest.json` at its root |
 | Mount error for `saml/metadata.xml` | File missing while SAML is still disabled — keep the line commented |
-| No recordings | Make sure `./recordings` exists and Recording is configured per connection |
+| No recordings | Make sure Recording is configured per connection, and that `recordings-init` exited with code 0 (`docker compose ps -a recordings-init`) |
+| Recording listed but playback fails | `guacamole` cannot read the files: check the GIDs (see Recordings → Permissions) and fix old files with `chown -R` |
 
 ## Security Notes
 

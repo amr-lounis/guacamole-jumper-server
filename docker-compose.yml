@@ -1,4 +1,17 @@
 services:
+  # One-shot job: gives ./recordings to the guacd user (UID/GID 1000) so guacd
+  # can write there even when Docker created the folder as root. Only the top
+  # folder is changed, so it stays fast however many recordings exist.
+  # No effect on Docker Desktop for Windows (bind mounts ignore ownership).
+  recordings-init:
+    container_name: recordings-init
+    image: busybox:1.36
+    restart: "no"
+    network_mode: none
+    command: ["sh", "-c", "chown 1000:1000 /recordings && chmod 2750 /recordings"]
+    volumes:
+      - ./recordings:/recordings
+
   guacd:
     container_name: guacd
     image: guacamole/guacd:1.6.0
@@ -7,6 +20,9 @@ services:
       - guacamole_network
     volumes:
       - ./recordings:/var/lib/guacamole/recordings:rw
+    depends_on:
+      recordings-init:
+        condition: service_completed_successfully
 
   postgres:
     container_name: postgres
@@ -35,6 +51,11 @@ services:
       - guacamole_network
     expose:
       - "8080"
+    # guacd creates each recording folder 0750 and each file 0640 (owner + group
+    # only). Joining guacd's group (GID 1000) lets the web app read them for
+    # playback. Check with: docker compose exec guacd id
+    group_add:
+      - "1000"
     environment:
       GUACD_HOSTNAME: guacd
       POSTGRESQL_ENABLED: "true"
