@@ -68,6 +68,19 @@ Password: guacadmin
 | `SAML_ENTITY_ID` | Only needed when enabling SAML |
 | `SAML_CALLBACK_URL` | Callback URL, e.g. `https://your-domain/` |
 
+### Database Schema (`init/initdb.sql`)
+
+`init/initdb.sql` is the official, unmodified Guacamole PostgreSQL schema for the image version in use (1.6.0): `001-create-schema.sql` (tables, types, indexes) followed by `002-create-admin-user.sql` (default `guacadmin` user). The `guacamole/guacamole` image ships a script that produces it, so regenerate it rather than editing it by hand, e.g. after changing the image tag:
+
+```powershell
+docker run --rm guacamole/guacamole:1.6.0 /opt/guacamole/bin/initdb.sh --postgresql > init/initdb.sql
+```
+
+- Run it in PowerShell 7 or bash, not Windows PowerShell 5.1: its `>` writes UTF-16, which Postgres cannot read.
+- Keep the tag in the command equal to the `guacamole` image tag in `docker-compose.yml`.
+- Postgres runs this file **only once**, when the database is empty (first start, or after deleting the `postgres_data` volume). It does nothing for an existing database.
+- Upgrading an existing database to a newer Guacamole version needs the `upgrade-pre-<VERSION>.sql` scripts instead (in the image under `/opt/guacamole/extensions/guacamole-auth-jdbc/postgresql/schema/upgrade/`), run by hand. Take a backup first (see Backup).
+
 ### Enabling SAML
 
 1. Place the IdP file at `./saml/metadata.xml`.
